@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "xgodev": {
+      "source": {
+        "source": "github",
+        "repo": "xgodev/marketplace"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "dev@xgodev": true,
+    "superpowers@claude-plugins-official": true
+  }
+}
