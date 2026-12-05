@@ -1,0 +1,73 @@
+# Both apps from the one image (devops/Dockerfile). Build and push it to your registry
+# and set the image below. Apply after deployments/crd and deployments/rbac.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mcp-gateway
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gw-mcp
+  namespace: mcp-gateway
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gw-controller
+  namespace: mcp-gateway
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gw-controller
+  namespace: mcp-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: gw-controller}
+  template:
+    metadata:
+      labels: {app: gw-controller}
+    spec:
+      serviceAccountName: gw-controller
+      containers:
+        - name: gw-controller
+          image: mcp-gateway:latest
+          args: ["/app/gw-controller"]
+          env:
+            - {name: BOOST_FACTORY_K8S_TYPE, value: INCLUSTER}
+            - {name: BOOST_APPLICATION__NAME, value: gw-controller}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gw-mcp
+  namespace: mcp-gateway
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: gw-mcp}
+  template:
+    metadata:
+      labels: {app: gw-mcp}
+    spec:
+      serviceAccountName: gw-mcp
+      containers:
+        - name: gw-mcp
+          image: mcp-gateway:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - {name: BOOST_FACTORY_K8S_TYPE, value: INCLUSTER}
+            - {name: BOOST_FACTORY_MCP_SERVER_STATELESS, value: "true"}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gw-mcp
+  namespace: mcp-gateway
+spec:
+  selector: {app: gw-mcp}
+  ports:
+    - {port: 80, targetPort: 8080}

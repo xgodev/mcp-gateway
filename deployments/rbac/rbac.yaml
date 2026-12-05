@@ -1,0 +1,83 @@
+# Cluster-wide read of the registrations (services register from any namespace).
+# gw-controller also writes their status and holds a Lease in its own namespace.
+# The ServiceAccounts live in deployments/deploy/gateway.yaml (namespace mcp-gateway).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: gw-mcp
+rules:
+  - apiGroups: [gateway.xgodev.io]
+    resources: [mcpservers]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: gw-controller
+rules:
+  - apiGroups: [gateway.xgodev.io]
+    resources: [mcpservers]
+    verbs: [get, list, watch]
+  - apiGroups: [gateway.xgodev.io]
+    resources: [mcpservers/status]
+    verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gw-controller-lease
+  namespace: mcp-gateway
+rules:
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, create, update]
+---
+# Bind this to each service's ServiceAccount: it writes only its own registration.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mcpserver-writer
+rules:
+  - apiGroups: [gateway.xgodev.io]
+    resources: [mcpservers]
+    verbs: [get, create, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: gw-mcp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: gw-mcp
+subjects:
+  - kind: ServiceAccount
+    name: gw-mcp
+    namespace: mcp-gateway
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: gw-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: gw-controller
+subjects:
+  - kind: ServiceAccount
+    name: gw-controller
+    namespace: mcp-gateway
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gw-controller-lease
+  namespace: mcp-gateway
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: gw-controller-lease
+subjects:
+  - kind: ServiceAccount
+    name: gw-controller
+    namespace: mcp-gateway

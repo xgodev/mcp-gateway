@@ -1,0 +1,48 @@
+# A service built for the gateway: POST <url>/queries/<name> with the params in JSON.
+apiVersion: gateway.xgodev.io/v1alpha1
+kind: McpServer
+metadata:
+  name: srv-sales
+  namespace: shop
+spec:
+  plugin: sales
+  url: http://srv-sales.shop.svc.cluster.local:8080
+  type: rest
+  queries:
+    - name: current_price
+      domain: price
+      question: What is the current price of a product?
+      params:
+        - {name: product, type: string, required: true}
+---
+# An API that already exists: each query says its route and where each param goes.
+apiVersion: gateway.xgodev.io/v1alpha1
+kind: McpServer
+metadata:
+  name: orders-api
+  namespace: shop
+spec:
+  plugin: orders
+  url: http://orders-api.shop.svc.cluster.local:8080
+  type: rest
+  queries:
+    - name: order_status
+      domain: orders
+      question: What is the status of an order?
+      method: GET
+      path: /v1/customers/{customer}/orders/{order}
+      params:
+        - {name: customer, type: string, required: true, in: path}
+        - {name: order, type: string, required: true, in: path}
+        - {name: lang, type: string, in: query, as: locale}
+---
+# A service that speaks MCP itself: gw-mcp proxies /mcp/docs to its endpoint.
+apiVersion: gateway.xgodev.io/v1alpha1
+kind: McpServer
+metadata:
+  name: srv-docs
+  namespace: shop
+spec:
+  plugin: docs
+  url: http://srv-docs.shop.svc.cluster.local:8080/mcp
+  type: mcp
