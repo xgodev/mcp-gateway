@@ -1,5 +1,5 @@
-# Both apps from the one image (devops/Dockerfile). Build and push it to your registry
-# and set the image below. Apply after deployments/crd and deployments/rbac.
+# Both apps from the one image, ghcr.io/xgodev/mcp-gateway (devops/Dockerfile).
+# Apply after deployments/crd and deployments/rbac.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -33,7 +33,7 @@ spec:
       serviceAccountName: gw-controller
       containers:
         - name: gw-controller
-          image: mcp-gateway:latest
+          image: ghcr.io/xgodev/mcp-gateway:v0.1.0
           args: ["/app/gw-controller"]
           env:
             - {name: BOOST_FACTORY_K8S_TYPE, value: INCLUSTER}
@@ -55,7 +55,7 @@ spec:
       serviceAccountName: gw-mcp
       containers:
         - name: gw-mcp
-          image: mcp-gateway:latest
+          image: ghcr.io/xgodev/mcp-gateway:v0.1.0
           ports:
             - containerPort: 8080
           env:

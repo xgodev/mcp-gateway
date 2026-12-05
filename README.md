@@ -186,15 +186,14 @@ Ties in age are broken by `namespace/name`. An invalid registration takes no nam
 
 ## Run it
 
-```bash
-docker build -f devops/Dockerfile -t mcp-gateway:latest .
-```
+Each `vX.Y.Z` tag publishes `ghcr.io/xgodev/mcp-gateway:vX.Y.Z` (public), with both apps in `/app`;
+the default command starts `gw-mcp`.
 
 ```bash
 kubectl apply -f deployments/crd/mcpserver.yaml -f deployments/rbac/rbac.yaml -f deployments/deploy/gateway.yaml
 ```
 
-Push the image to your registry and set it in `deployments/deploy/gateway.yaml`. Each service's
+Set the version in `deployments/deploy/gateway.yaml`. Each service's
 ServiceAccount needs the `mcpserver-writer` ClusterRole to write its own registration.
 
 | Config | Default |
