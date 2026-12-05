@@ -6,6 +6,7 @@ import (
 	"go.uber.org/fx"
 
 	client_resty_3f7a2bea "github.com/xgodev/mcp-gateway/gen/client/github.com/go-resty/resty/v2"
+	impl_mcpserver_b7ab0bd2 "github.com/xgodev/mcp-gateway/gen/implementation/internal_/pkg/domain/repository/mcpserver"
 	gen_reconciler_e487ff81 "github.com/xgodev/mcp-gateway/gen/internal/app/gw-controller/job/handler/mcpserver/reconciler"
 	gen_lister_a1c58df9 "github.com/xgodev/mcp-gateway/gen/internal/app/gw-mcp/mcp/handler/query/lister"
 	gen_runner_c58699fd "github.com/xgodev/mcp-gateway/gen/internal/app/gw-mcp/mcp/handler/query/runner"
@@ -13,7 +14,7 @@ import (
 	gen_kubernetes_9011a9b5 "github.com/xgodev/mcp-gateway/gen/internal/pkg/client/kubernetes"
 	gen_lease_b7564c23 "github.com/xgodev/mcp-gateway/gen/internal/pkg/client/leadership/elector/lease"
 	gen_resty_e07c4889 "github.com/xgodev/mcp-gateway/gen/internal/pkg/client/query/forwarder/resty"
-	gen_kubernetes_b87c7534 "github.com/xgodev/mcp-gateway/gen/internal/pkg/datastore/mcpserver/kubernetes"
+	gen_file_e85580a2 "github.com/xgodev/mcp-gateway/gen/internal/pkg/datastore/mcpserver/file"
 	gen_local_cd58baef "github.com/xgodev/mcp-gateway/gen/internal/pkg/domain/service/mcpserver/finder/local"
 	gen_local_634f048a "github.com/xgodev/mcp-gateway/gen/internal/pkg/domain/service/mcpserver/reconciler/local"
 	gen_local_863f2e13 "github.com/xgodev/mcp-gateway/gen/internal/pkg/domain/service/mcpserver/validator/local"
@@ -33,7 +34,8 @@ func Module() fx.Option {
 		gen_kubernetes_9011a9b5.NewDynamicClientModule(),
 		gen_lease_b7564c23.NewModule(),
 		gen_resty_e07c4889.NewModule(),
-		gen_kubernetes_b87c7534.NewModule(),
+		impl_mcpserver_b7ab0bd2.RepositoryImplementationModule(),
+		gen_file_e85580a2.OptionsModule(),
 		gen_local_cd58baef.NewModule(),
 		gen_local_634f048a.NewModule(),
 		gen_local_634f048a.OptionsModule(),

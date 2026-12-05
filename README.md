@@ -1,8 +1,9 @@
 # mcp-gateway
 
-One MCP endpoint in front of many services running on Kubernetes. Each service registers itself
-with a custom resource (`McpServer`); the gateway reads those registrations and routes every MCP
-call to the service that owns it. The gateway answers no query itself: it only knows who answers.
+One MCP endpoint in front of many services. On Kubernetes each service registers itself with a
+custom resource (`McpServer`); without Kubernetes the same registrations are files in a folder. The
+gateway reads those registrations and routes every MCP call to the service that owns it. It answers
+no query itself: it only knows who answers.
 
 Built with [boost](https://github.com/xgodev/boost).
 
@@ -204,6 +205,33 @@ ServiceAccount needs the `mcpserver-writer` ClusterRole to write its own registr
 | Controller resync | `...reconciler.local.resync` = `5m` |
 | Lease | `boost.factory.k8s.leaderelection.{namespace,name,leaseDuration,renewDeadline,retryPeriod}` (empty = the pod's namespace and `boost.applicationName`; 15s, 10s, 2s). Set `BOOST_APPLICATION__NAME=gw-controller`: the default `boost_application` is not a valid Lease name |
 
+### Without Kubernetes (Docker)
+
+`gw-mcp` alone reads the registrations from a folder: one or more `*.yaml`, `*.yml` or `*.json`
+files with `McpServer` documents in the same shape as the CRD (separated by `---`; other kinds are
+skipped, no `namespace` is `default`). It validates them with the same rules and reasons as the
+controller and keeps the status in memory, so there is no CRD, no `gw-controller` and no Lease.
+
+```bash
+docker run -p 8080:8080 \
+  -e INTERNAL_PKG_DOMAIN_REPOSITORY_MCPSERVER_IMPLEMENTATION=file \
+  -v "$PWD/registrations:/etc/mcp-gateway:ro" \
+  ghcr.io/xgodev/mcp-gateway:v0.2.0
+```
+
+Or `docker compose -f deployments/docker/compose.yaml up`, which serves
+[deployments/examples](deployments/examples/mcpserver.yaml).
+
+| Config | Default |
+|---|---|
+| Registrations source | `INTERNAL_PKG_DOMAIN_REPOSITORY_MCPSERVER_IMPLEMENTATION` = `kubernetes`; `file` reads the folder |
+| Folder | `INTERNAL_PKG_DATASTORE_MCPSERVER_FILE_DIR` = `/etc/mcp-gateway` |
+| Reload check | `INTERNAL_PKG_DATASTORE_MCPSERVER_FILE_RELOAD` = `5s` |
+
+A file added, removed or written is served on the next check. A malformed file fails the start; on
+a later check it is logged and the previous catalog stays. The file's modification time is the
+registration's age (the older one keeps a duplicate plugin or query).
+
 ## Develop
 
 `go generate ./...` writes `gen/` and `cmd/` from the annotations (boost builder). Then:
@@ -214,7 +242,7 @@ go test ./...
 
 Layout: `internal/app/gw-controller` (the `@Job` that reconciles) and `internal/app/gw-mcp` (the
 MCP tools and the `/mcp/<plugin>` router); domain contracts in `internal/pkg/domain`, the Kubernetes
-datastore in `internal/pkg/datastore`, the REST forwarder in `internal/pkg/client`.
+and file datastores in `internal/pkg/datastore`, the REST forwarder in `internal/pkg/client`.
 
 Tool names, CRD fields, status reasons and REST routes are in English. Code that is not gateway
 logic (Kubernetes client, informer, leader election, MCP transport) belongs in boost.

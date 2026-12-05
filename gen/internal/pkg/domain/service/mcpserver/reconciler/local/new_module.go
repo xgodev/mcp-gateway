@@ -7,7 +7,7 @@ import (
 
 	"go.uber.org/fx"
 
-	gen_kubernetes_b87c7534 "github.com/xgodev/mcp-gateway/gen/internal/pkg/datastore/mcpserver/kubernetes"
+	impl_mcpserver_b7ab0bd2 "github.com/xgodev/mcp-gateway/gen/implementation/internal_/pkg/domain/repository/mcpserver"
 	gen_local_863f2e13 "github.com/xgodev/mcp-gateway/gen/internal/pkg/domain/service/mcpserver/validator/local"
 	src_local_634f048a "github.com/xgodev/mcp-gateway/internal/pkg/domain/service/mcpserver/reconciler/local"
 )
@@ -22,7 +22,7 @@ func NewModule() fx.Option {
 
 	NewOnce.Do(func() {
 		options = fx.Module("github.com/xgodev/mcp-gateway/internal/pkg/domain/service/mcpserver/reconciler/local.New",
-			gen_kubernetes_b87c7534.NewModule(),
+			impl_mcpserver_b7ab0bd2.RepositoryImplementationModule(),
 			OptionsModule(),
 			gen_local_863f2e13.NewModule(),
 			fx.Provide(src_local_634f048a.New),

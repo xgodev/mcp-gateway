@@ -1,0 +1,15 @@
+# gw-mcp without Kubernetes: the registrations are the McpServer files of a
+# folder (here deployments/examples), reloaded when a file changes.
+#
+#   docker compose -f deployments/docker/compose.yaml up
+#
+# Clients use http://localhost:8080/mcp/<plugin>.
+services:
+  mcp-gateway:
+    image: ghcr.io/xgodev/mcp-gateway:v0.2.0
+    ports:
+      - "8080:8080"
+    environment:
+      INTERNAL_PKG_DOMAIN_REPOSITORY_MCPSERVER_IMPLEMENTATION: file
+    volumes:
+      - ../examples:/etc/mcp-gateway:ro

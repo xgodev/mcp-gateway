@@ -28,6 +28,7 @@ type repository struct {
 // starts with the app and the start fails when it cannot sync within the
 // start timeout.
 // @Provide(index=0)
+// @Default
 func New(lc fx.Lifecycle, client dynamic.Interface) mcpserver.Repository {
 	return &repository{cache: clientfx.NewResourceCache(lc, client, gvr, metav1.NamespaceAll)}
 }
@@ -82,35 +83,4 @@ func decode(u *unstructured.Unstructured) (*object, error) {
 		return nil, errors.Wrap(err, errors.Internalf("decoding mcpserver %s/%s", u.GetNamespace(), u.GetName()))
 	}
 	return &o, nil
-}
-func toEntity(o *object) *entity.McpServer {
-	bs := &entity.McpServer{
-		Namespace:  o.Namespace,
-		Name:       o.Name,
-		Generation: o.Generation,
-		CreatedAt:  o.CreationTimestamp.Time,
-		Plugin:     o.Spec.Plugin,
-		URL:        o.Spec.URL,
-		Type:       entity.Type(o.Spec.Type),
-	}
-	if bs.Type == "" {
-		// The CRD defaults type to rest; an object written before the default has none.
-		bs.Type = entity.TypeREST
-	}
-	for _, q := range o.Spec.Queries {
-		eq := entity.Query{Name: q.Name, Domain: q.Domain, Question: q.Question, Method: q.Method, Path: q.Path}
-		for _, p := range q.Params {
-			eq.Params = append(eq.Params, entity.Param{Name: p.Name, Type: p.Type, Required: p.Required, In: entity.Location(p.In), As: p.As})
-		}
-		bs.Queries = append(bs.Queries, eq)
-	}
-	if c := meta.FindStatusCondition(o.Status.Conditions, conditionReady); c != nil {
-		bs.Status = entity.Status{
-			Ready:              c.Status == metav1.ConditionTrue,
-			Reason:             entity.Reason(c.Reason),
-			Message:            c.Message,
-			ObservedGeneration: c.ObservedGeneration,
-		}
-	}
-	return bs
 }
