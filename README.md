@@ -198,7 +198,7 @@ Set the version in `deployments/deploy/gateway.yaml`. Or with Helm (each `vX.Y.Z
 the chart `X.Y.Z`, image `vX.Y.Z`):
 
 ```bash
-helm install mcp-gateway oci://ghcr.io/xgodev/charts/mcp-gateway --version 0.2.0 -n mcp-gateway --create-namespace
+helm install mcp-gateway oci://ghcr.io/xgodev/charts/mcp-gateway --version <X.Y.Z> -n mcp-gateway --create-namespace
 ```
 
 The chart ([charts/mcp-gateway](charts/mcp-gateway/values.yaml)) installs the CRD (from `crds/`), RBAC,
@@ -206,7 +206,7 @@ The chart ([charts/mcp-gateway](charts/mcp-gateway/values.yaml)) installs the CR
 only `gw-mcp`, reading the `McpServer` documents of `registrations` from a ConfigMap:
 
 ```bash
-helm install mcp-gateway oci://ghcr.io/xgodev/charts/mcp-gateway --version 0.2.0 \
+helm install mcp-gateway oci://ghcr.io/xgodev/charts/mcp-gateway --version <X.Y.Z> \
   --set source=file --set-file 'registrations.shop\.yaml=deployments/examples/mcpserver.yaml'
 ```
  Each service's
