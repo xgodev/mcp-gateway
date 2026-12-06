@@ -1,0 +1,14 @@
+{{- if not (include "mcp-gateway.kubernetes" .) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "mcp-gateway.name" (dict "root" . "component" "registrations") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "mcp-gateway.labels" . | nindent 4 }}
+data:
+  {{- range $file, $doc := .Values.registrations }}
+  {{ $file }}: |
+    {{- $doc | nindent 4 }}
+  {{- end }}
+{{- end }}

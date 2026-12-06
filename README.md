@@ -194,7 +194,22 @@ the default command starts `gw-mcp`.
 kubectl apply -f deployments/crd/mcpserver.yaml -f deployments/rbac/rbac.yaml -f deployments/deploy/gateway.yaml
 ```
 
-Set the version in `deployments/deploy/gateway.yaml`. Each service's
+Set the version in `deployments/deploy/gateway.yaml`. Or with Helm (each `vX.Y.Z` tag also publishes
+the chart `X.Y.Z`, image `vX.Y.Z`):
+
+```bash
+helm install mcp-gateway oci://ghcr.io/xgodev/charts/mcp-gateway --version 0.2.0 -n mcp-gateway --create-namespace
+```
+
+The chart ([charts/mcp-gateway](charts/mcp-gateway/values.yaml)) installs the CRD (from `crds/`), RBAC,
+`gw-controller` and `gw-mcp` with its Service and an optional Ingress. With `source=file` it installs
+only `gw-mcp`, reading the `McpServer` documents of `registrations` from a ConfigMap:
+
+```bash
+helm install mcp-gateway oci://ghcr.io/xgodev/charts/mcp-gateway --version 0.2.0 \
+  --set source=file --set-file 'registrations.shop\.yaml=deployments/examples/mcpserver.yaml'
+```
+ Each service's
 ServiceAccount needs the `mcpserver-writer` ClusterRole to write its own registration.
 
 | Config | Default |

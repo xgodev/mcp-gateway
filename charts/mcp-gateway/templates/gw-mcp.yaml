@@ -1,0 +1,95 @@
+{{- $k8s := include "mcp-gateway.kubernetes" . }}
+{{- $sel := dict "root" . "component" "gw-mcp" }}
+{{- $name := include "mcp-gateway.name" $sel }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "mcp-gateway.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gw-mcp
+spec:
+  replicas: {{ .Values.mcp.replicas }}
+  selector:
+    matchLabels:
+      {{- include "mcp-gateway.selector" $sel | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mcp-gateway.selector" $sel | nindent 8 }}
+      annotations:
+        {{- with .Values.mcp.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if not $k8s }}
+        checksum/registrations: {{ toJson .Values.registrations | sha256sum }}
+        {{- end }}
+    spec:
+      {{- if $k8s }}
+      serviceAccountName: {{ $name }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: gw-mcp
+          image: {{ include "mcp-gateway.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            {{- if $k8s }}
+            - {name: BOOST_FACTORY_K8S_TYPE, value: INCLUSTER}
+            {{- else }}
+            - {name: INTERNAL_PKG_DOMAIN_REPOSITORY_MCPSERVER_IMPLEMENTATION, value: file}
+            - {name: INTERNAL_PKG_DATASTORE_MCPSERVER_FILE_DIR, value: /etc/mcp-gateway}
+            {{- end }}
+            - {name: BOOST_FACTORY_MCP_SERVER_STATELESS, value: {{ .Values.mcp.stateless | quote }}}
+            {{- with .Values.mcp.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.mcp.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if not $k8s }}
+          volumeMounts:
+            - {name: registrations, mountPath: /etc/mcp-gateway, readOnly: true}
+          {{- end }}
+      {{- if not $k8s }}
+      volumes:
+        - name: registrations
+          configMap:
+            name: {{ include "mcp-gateway.name" (dict "root" . "component" "registrations") }}
+      {{- end }}
+      {{- with .Values.mcp.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.mcp.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.mcp.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "mcp-gateway.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.mcp.service.type }}
+  selector:
+    {{- include "mcp-gateway.selector" $sel | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.mcp.service.port }}
+      targetPort: http

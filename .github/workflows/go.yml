@@ -16,3 +16,12 @@ jobs:
           go-version-file: go.mod
       - run: go build ./...
       - run: go test ./...
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      # The chart ships its own copy of the CRD: it must be the same file.
+      - run: diff deployments/crd/mcpserver.yaml charts/mcp-gateway/crds/mcpserver.yaml
+      - run: helm lint charts/mcp-gateway
+      - run: helm template t charts/mcp-gateway --set source=file > /dev/null

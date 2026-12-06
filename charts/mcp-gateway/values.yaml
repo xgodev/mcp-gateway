@@ -1,0 +1,59 @@
+image:
+  repository: ghcr.io/xgodev/mcp-gateway
+  # Empty = the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Where gw-mcp reads the registrations:
+#   kubernetes: McpServer resources (CRD from crds/, gw-controller validates them)
+#   file: the McpServer documents in `registrations` below, mounted as files;
+#         no gw-controller, no RBAC, no Lease.
+source: kubernetes
+
+# McpServer documents for source=file, one entry per file (key = file name).
+registrations: {}
+#  sales.yaml: |
+#    apiVersion: gateway.xgodev.io/v1alpha1
+#    kind: McpServer
+#    metadata: {name: srv-sales}
+#    spec: {...}
+
+mcp:
+  replicas: 2
+  # More than one replica needs a stateless MCP server.
+  stateless: true
+  env: []
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  podAnnotations: {}
+  service:
+    type: ClusterIP
+    port: 80
+  ingress:
+    enabled: false
+    className: ""
+    annotations: {}
+    hosts: []
+    #  - host: mcp.example.com
+    #    paths: [{path: /, pathType: Prefix}]
+    tls: []
+
+controller:
+  replicas: 1
+  env: []
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  podAnnotations: {}
+
+rbac:
+  create: true
+  # The ClusterRole a service's ServiceAccount is bound to so it can write its own McpServer.
+  writerRole: true
+
+serviceAccount:
+  create: true

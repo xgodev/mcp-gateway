@@ -1,0 +1,146 @@
+# McpServer: the registration a plugin's service writes about itself when it
+# starts, whether it speaks MCP (type mcp) or only REST (type rest). gw-controller
+# validates it and writes status; gw-mcp serves the Ready ones.
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: mcpservers.gateway.xgodev.io
+spec:
+  group: gateway.xgodev.io
+  scope: Namespaced
+  names:
+    kind: McpServer
+    listKind: McpServerList
+    plural: mcpservers
+    singular: mcpserver
+    shortNames: [mcps]
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Plugin
+          type: string
+          jsonPath: .spec.plugin
+        - name: Type
+          type: string
+          jsonPath: .spec.type
+        - name: Ready
+          type: string
+          jsonPath: .status.conditions[?(@.type=="Ready")].status
+        - name: Reason
+          type: string
+          jsonPath: .status.conditions[?(@.type=="Ready")].reason
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [plugin, url]
+              properties:
+                plugin:
+                  type: string
+                  description: Marketplace plugin the service answers for (sales). One service per plugin.
+                  pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'
+                  maxLength: 63
+                url:
+                  type: string
+                  description: >-
+                    URL inside the cluster. type mcp: the service's MCP endpoint (http://srv-x:8080/mcp),
+                    where gw-mcp proxies /mcp/<plugin>. type rest: base URL; gw-mcp calls <method> <url><path>
+                    for each query.
+                  minLength: 1
+                type:
+                  type: string
+                  description: mcp, the service speaks MCP itself; rest, it only speaks REST and lists its queries.
+                  enum: [mcp, rest]
+                  default: rest
+                queries:
+                  type: array
+                  description: Only with type rest, where it needs at least one.
+                  minItems: 1
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [name]
+                  items:
+                    type: object
+                    required: [name, domain, question]
+                    properties:
+                      name:
+                        type: string
+                        description: Query name, unique across every service (stock_level).
+                        pattern: '^[a-z][a-z0-9_]*$'
+                      domain:
+                        type: string
+                        description: Business domain that groups the query in list_queries (stock).
+                        minLength: 1
+                      question:
+                        type: string
+                        description: What the query answers, as the business asks it.
+                        minLength: 1
+                      method:
+                        type: string
+                        description: HTTP method; POST when empty.
+                        enum: [GET, POST, PUT, PATCH, DELETE]
+                      path:
+                        type: string
+                        description: >-
+                          Route added to url; {param} takes the value of a path param. /queries/<name> when empty.
+                        pattern: '^/'
+                      params:
+                        type: array
+                        x-kubernetes-list-type: map
+                        x-kubernetes-list-map-keys: [name]
+                        items:
+                          type: object
+                          required: [name, type]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                            type:
+                              type: string
+                              enum: [string, integer, number, boolean, date]
+                            required:
+                              type: boolean
+                            in:
+                              type: string
+                              description: Where the param goes; body when empty.
+                              enum: [path, query, body, header]
+                            as:
+                              type: string
+                              description: Field name in the service; the param name when empty.
+                              minLength: 1
+            status:
+              type: object
+              properties:
+                conditions:
+                  type: array
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [type]
+                  items:
+                    type: object
+                    required: [type, status, lastTransitionTime, reason, message]
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                        enum: ["True", "False", Unknown]
+                      observedGeneration:
+                        type: integer
+                        format: int64
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
+                      reason:
+                        type: string
+                        description: Registered, InvalidURL, InvalidCatalog, DuplicatePlugin or DuplicateQuery.
+                      message:
+                        type: string

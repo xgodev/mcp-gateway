@@ -31,3 +31,14 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      # The chart gets the tag as version and appVersion: oci://ghcr.io/<repo owner>/charts/mcp-gateway.
+      - run: |
+          v="${GITHUB_REF_NAME}"
+          helm package charts/mcp-gateway --version "${v#v}" --app-version "$v"
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push "mcp-gateway-${v#v}.tgz" "oci://ghcr.io/${{ github.repository_owner }}/charts"

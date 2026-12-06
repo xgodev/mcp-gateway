@@ -1,0 +1,100 @@
+{{- if and .Values.rbac.create (include "mcp-gateway.kubernetes" .) }}
+{{- $mcp := include "mcp-gateway.name" (dict "root" . "component" "gw-mcp") }}
+{{- $ctl := include "mcp-gateway.name" (dict "root" . "component" "gw-controller") }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $mcp }}
+  labels:
+    {{- include "mcp-gateway.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [gateway.xgodev.io]
+    resources: [mcpservers]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $ctl }}
+  labels:
+    {{- include "mcp-gateway.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [gateway.xgodev.io]
+    resources: [mcpservers]
+    verbs: [get, list, watch]
+  - apiGroups: [gateway.xgodev.io]
+    resources: [mcpservers/status]
+    verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $ctl }}-lease
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "mcp-gateway.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, create, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $mcp }}
+  labels:
+    {{- include "mcp-gateway.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $mcp }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $mcp }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $ctl }}
+  labels:
+    {{- include "mcp-gateway.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $ctl }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $ctl }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $ctl }}-lease
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "mcp-gateway.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $ctl }}-lease
+subjects:
+  - kind: ServiceAccount
+    name: {{ $ctl }}
+    namespace: {{ .Release.Namespace }}
+{{- if .Values.rbac.writerRole }}
+---
+# Bind this to each service's ServiceAccount: it writes its own McpServer.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mcpserver-writer
+  labels:
+    {{- include "mcp-gateway.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [gateway.xgodev.io]
+    resources: [mcpservers]
+    verbs: [get, create, update, patch]
+{{- end }}
+{{- end }}

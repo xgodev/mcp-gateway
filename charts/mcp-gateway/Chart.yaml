@@ -1,0 +1,8 @@
+apiVersion: v2
+name: mcp-gateway
+description: One MCP endpoint in front of many services (gw-mcp and gw-controller).
+type: application
+version: 0.2.0
+appVersion: v0.2.0
+home: https://github.com/xgodev/mcp-gateway
+sources: [https://github.com/xgodev/mcp-gateway]
