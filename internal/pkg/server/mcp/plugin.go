@@ -9,8 +9,8 @@ import (
 	"github.com/xgodev/boost/model/errors"
 )
 
-// pathPrefix is where each plugin's MCP lives: /mcp/<plugin>.
-const pathPrefix = "/mcp/"
+// legacyPrefix is the older path of a plugin's MCP, /mcp/<plugin>, still served next to /<plugin>.
+const legacyPrefix = "/mcp/"
 
 var pluginName = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
 
@@ -23,9 +23,12 @@ func Plugin(req *sdk.CallToolRequest) (string, error) {
 	if req != nil {
 		path = mcpserver.RequestPath(req)
 	}
-	plugin, ok := strings.CutPrefix(path, pathPrefix)
+	plugin, ok := strings.CutPrefix(path, legacyPrefix)
+	if !ok {
+		plugin, ok = strings.CutPrefix(path, "/")
+	}
 	if !ok || !ValidPlugin(plugin) {
-		return "", errors.BadRequestf("no plugin in the request; connect to /mcp/<plugin>")
+		return "", errors.BadRequestf("no plugin in the request; connect to /<plugin>")
 	}
 	return plugin, nil
 }

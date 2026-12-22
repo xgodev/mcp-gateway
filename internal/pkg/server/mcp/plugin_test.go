@@ -17,13 +17,15 @@ func called(path string) *sdk.CallToolRequest {
 }
 
 func TestPluginComesFromThePath(t *testing.T) {
-	plugin, err := Plugin(called("/mcp/sales"))
-	assert.NoError(t, err)
-	assert.Equal(t, "sales", plugin)
+	for _, path := range []string{"/sales", "/mcp/sales"} {
+		plugin, err := Plugin(called(path))
+		assert.NoError(t, err, path)
+		assert.Equal(t, "sales", plugin, path)
+	}
 }
 
-func TestPluginOutsideMcpPluginIsBadRequest(t *testing.T) {
-	for _, path := range []string{"", "/mcp", "/mcp/", "/mcp/Bad_Name", "/other/sales"} {
+func TestPathWithoutAPluginIsBadRequest(t *testing.T) {
+	for _, path := range []string{"", "/", "sales", "/mcp/", "/Bad_Name", "/mcp/Bad_Name", "/other/sales"} {
 		_, err := Plugin(called(path))
 		assert.True(t, errors.IsBadRequest(err), "%q: got %v", path, err)
 	}

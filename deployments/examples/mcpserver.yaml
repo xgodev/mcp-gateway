@@ -36,7 +36,7 @@ spec:
         - {name: order, type: string, required: true, in: path}
         - {name: lang, type: string, in: query, as: locale}
 ---
-# A service that speaks MCP itself: gw-mcp proxies /mcp/docs to its endpoint.
+# A service that speaks MCP itself: gw-mcp proxies /docs to its endpoint.
 apiVersion: gateway.xgodev.io/v1alpha1
 kind: McpServer
 metadata:

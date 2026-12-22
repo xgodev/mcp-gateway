@@ -28,13 +28,13 @@ func (s *service) Validate(_ context.Context, all []*entity.McpServer) map[strin
 		return strings.Compare(a.Key(), b.Key())
 	})
 
-	plugins := map[string]string{}
+	plugins := map[string]*entity.McpServer{}
 	queries := map[string]string{}
 	out := make(map[string]entity.Status, len(ordered))
 	for _, bs := range ordered {
 		reason, msg := judge(bs, plugins, queries)
 		if reason == entity.ReasonRegistered {
-			plugins[bs.Plugin] = bs.Key()
+			plugins[bs.Plugin] = bs
 			for _, q := range bs.Queries {
 				queries[q.Name] = bs.Key()
 			}
@@ -49,7 +49,7 @@ func (s *service) Validate(_ context.Context, all []*entity.McpServer) map[strin
 	return out
 }
 
-func judge(bs *entity.McpServer, plugins, queries map[string]string) (entity.Reason, string) {
+func judge(bs *entity.McpServer, plugins map[string]*entity.McpServer, queries map[string]string) (entity.Reason, string) {
 	if u, err := url.Parse(bs.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return entity.ReasonInvalidURL, fmt.Sprintf("url %q is not an http(s) URL with a host", bs.URL)
 	}
@@ -63,8 +63,9 @@ func judge(bs *entity.McpServer, plugins, queries map[string]string) (entity.Rea
 			}
 		}
 	}
-	if owner, ok := plugins[bs.Plugin]; ok {
-		return entity.ReasonDuplicatePlugin, fmt.Sprintf("plugin %q is already registered by %s", bs.Plugin, owner)
+	// Only type rest registrations share a plugin: their catalogs add up, a type mcp one is proxied whole.
+	if owner, ok := plugins[bs.Plugin]; ok && (bs.Type != entity.TypeREST || owner.Type != entity.TypeREST) {
+		return entity.ReasonDuplicatePlugin, fmt.Sprintf("plugin %q is already registered by %s", bs.Plugin, owner.Key())
 	}
 	for _, q := range bs.Queries {
 		if owner, ok := queries[q.Name]; ok {

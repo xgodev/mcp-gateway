@@ -33,7 +33,7 @@ spec:
       serviceAccountName: gw-controller
       containers:
         - name: gw-controller
-          image: ghcr.io/xgodev/mcp-gateway:v0.1.0
+          image: ghcr.io/xgodev/mcp-gateway:v0.3.0
           args: ["/app/gw-controller"]
           env:
             - {name: BOOST_FACTORY_K8S_TYPE, value: INCLUSTER}
@@ -55,7 +55,7 @@ spec:
       serviceAccountName: gw-mcp
       containers:
         - name: gw-mcp
-          image: ghcr.io/xgodev/mcp-gateway:v0.1.0
+          image: ghcr.io/xgodev/mcp-gateway:v0.3.0
           ports:
             - containerPort: 8080
           env:

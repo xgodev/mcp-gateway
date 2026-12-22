@@ -13,7 +13,7 @@ const (
 	ReasonInvalidURL Reason = "InvalidURL"
 	// ReasonInvalidCatalog is a registration without plugin or queries, or repeating a name.
 	ReasonInvalidCatalog Reason = "InvalidCatalog"
-	// ReasonDuplicatePlugin is a plugin an older valid registration already has.
+	// ReasonDuplicatePlugin is a plugin an older valid registration already has, when either is type mcp.
 	ReasonDuplicatePlugin Reason = "DuplicatePlugin"
 	// ReasonDuplicateQuery is a query name an older valid registration already has.
 	ReasonDuplicateQuery Reason = "DuplicateQuery"
@@ -25,7 +25,7 @@ const (
 type Type string
 
 const (
-	// TypeMCP is a service that speaks MCP itself: gw-mcp proxies /mcp/<plugin> to its url.
+	// TypeMCP is a service that speaks MCP itself: gw-mcp proxies /<plugin> to its url.
 	TypeMCP Type = "mcp"
 	// TypeREST is a service that only speaks REST: gw-mcp serves list_queries and
 	// run_query and calls each query at <url><path> (default POST <url>/queries/<name>).

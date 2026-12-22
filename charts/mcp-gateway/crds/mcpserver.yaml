@@ -47,14 +47,14 @@ spec:
               properties:
                 plugin:
                   type: string
-                  description: Marketplace plugin the service answers for (sales). One service per plugin.
+                  description: Marketplace plugin the service answers for (sales). Several type rest services may share one; a type mcp service has its own.
                   pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'
                   maxLength: 63
                 url:
                   type: string
                   description: >-
                     URL inside the cluster. type mcp: the service's MCP endpoint (http://srv-x:8080/mcp),
-                    where gw-mcp proxies /mcp/<plugin>. type rest: base URL; gw-mcp calls <method> <url><path>
+                    where gw-mcp proxies /<plugin>. type rest: base URL; gw-mcp calls <method> <url><path>
                     for each query.
                   minLength: 1
                 type:

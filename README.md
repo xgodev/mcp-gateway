@@ -32,7 +32,7 @@ flowchart LR
     client["MCP client<br/>(Claude)"]
 
     subgraph gateway["mcp-gateway"]
-        mcp["gw-mcp<br/>serves /mcp/&lt;plugin&gt;"]
+        mcp["gw-mcp<br/>serves /&lt;plugin&gt;"]
         ctrl["gw-controller<br/>validates, writes status<br/>(1 leader)"]
     end
 
@@ -62,9 +62,9 @@ flowchart LR
 
 | Component | What it does |
 |---|---|
-| `McpServer` (CRD) | The registration, one per service (one per plugin): `plugin`, `url`, `type` and, for `type: rest`, the query catalog. Kubernetes validates its shape when it is written, so a malformed catalog never gets in. |
-| `gw-controller` | Watches every `McpServer`, checks the rules Kubernetes cannot (duplicate plugin or query across services, URL, catalog, routes) and writes the `Ready` condition. One active replica, chosen by a `Lease`. It never talks to the client. |
-| `gw-mcp` | Serves the client at `/mcp/<plugin>`. Reads the registrations straight from Kubernetes (list + watch, read only) and uses only the ones the controller marked `Ready` for their current generation. Scales horizontally. |
+| `McpServer` (CRD) | The registration, one per service: `plugin` (several `type: rest` services may share one, and their queries add up), `url`, `type` and, for `type: rest`, the query catalog. Kubernetes validates its shape when it is written, so a malformed catalog never gets in. |
+| `gw-controller` | Watches every `McpServer`, checks the rules Kubernetes cannot (plugin conflict or duplicate query across services, URL, catalog, routes) and writes the `Ready` condition. One active replica, chosen by a `Lease`. It never talks to the client. |
+| `gw-mcp` | Serves the client at `/<plugin>`. Reads the registrations straight from Kubernetes (list + watch, read only) and uses only the ones the controller marked `Ready` for their current generation. Scales horizontally. |
 | Services | Your code. A service that only speaks REST registers `type: rest` with its queries; a service that already speaks MCP registers `type: mcp` with its endpoint. |
 
 `gw-mcp` never calls `gw-controller`: if the controller is down, `gw-mcp` keeps serving the last
@@ -100,7 +100,7 @@ sequenceDiagram
     participant G as gw-mcp
     participant S as Service (type rest)
 
-    A->>G: list_queries(domain: "orders") on /mcp/orders
+    A->>G: list_queries(domain: "orders") on /orders
     G-->>A: queries of the domain, with question and params
     A->>G: run_query(order_status, {customer: "7", order: "42"})
     G->>G: find owner, check params
@@ -111,7 +111,7 @@ sequenceDiagram
 
 ## MCP tools
 
-Each client points at its plugin's path (e.g. `/mcp/sales`) and sees only that plugin. What it
+Each client points at its plugin's path (e.g. `/sales`) and sees only that plugin; `/mcp/<plugin>` still answers. `health` is the health check, not a plugin. What it
 sees depends on the registration's `type`:
 
 - `type: mcp`: `gw-mcp` proxies the request (headers, body and SSE stream, `Mcp-Session-Id`
@@ -179,7 +179,7 @@ text; in the body they keep their type. A 2xx body is returned as it came; 404 b
 | `InvalidURL` | `url` is not http(s) with a host. |
 | `InvalidCatalog` | No plugin, `type` not `mcp` or `rest`, `type: mcp` with queries, or `type: rest` with no queries or with an empty or repeated query or param name. |
 | `InvalidRoute` | Unknown `method`, `path` not starting with `/` or with a loose brace, `{x}` without an `in: path` param `x`, an `in: path` param missing from `path` or not required, a body param with `GET`/`DELETE`, unknown `in`, or two params in the same place with the same `as`. |
-| `DuplicatePlugin` | An older valid registration already has this plugin (one service per plugin). |
+| `DuplicatePlugin` | An older valid registration already has this plugin and one of the two is `type: mcp`. `type: rest` registrations share a plugin. |
 | `DuplicateQuery` | An older valid registration already has a query with this name. |
 
 Ties in age are broken by `namespace/name`. An invalid registration takes no name from anyone.
@@ -231,7 +231,7 @@ controller and keeps the status in memory, so there is no CRD, no `gw-controller
 docker run -p 8080:8080 \
   -e INTERNAL_PKG_DOMAIN_REPOSITORY_MCPSERVER_IMPLEMENTATION=file \
   -v "$PWD/registrations:/etc/mcp-gateway:ro" \
-  ghcr.io/xgodev/mcp-gateway:v0.2.0
+  ghcr.io/xgodev/mcp-gateway:v0.3.0
 ```
 
 Or `docker compose -f deployments/docker/compose.yaml up`, which serves
@@ -245,7 +245,7 @@ Or `docker compose -f deployments/docker/compose.yaml up`, which serves
 
 A file added, removed or written is served on the next check. A malformed file fails the start; on
 a later check it is logged and the previous catalog stays. The file's modification time is the
-registration's age (the older one keeps a duplicate plugin or query).
+registration's age (the older one keeps a disputed plugin or query).
 
 ## Develop
 
@@ -256,7 +256,7 @@ go test ./...
 ```
 
 Layout: `internal/app/gw-controller` (the `@Job` that reconciles) and `internal/app/gw-mcp` (the
-MCP tools and the `/mcp/<plugin>` router); domain contracts in `internal/pkg/domain`, the Kubernetes
+MCP tools and the `/<plugin>` router); domain contracts in `internal/pkg/domain`, the Kubernetes
 and file datastores in `internal/pkg/datastore`, the REST forwarder in `internal/pkg/client`.
 
 Tool names, CRD fields, status reasons and REST routes are in English. Code that is not gateway

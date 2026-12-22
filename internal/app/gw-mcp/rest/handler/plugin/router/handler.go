@@ -1,4 +1,4 @@
-// Package router serves /mcp/<plugin>: gw-mcp's own MCP server for a type rest plugin,
+// Package router serves /<plugin> (and the older /mcp/<plugin>): gw-mcp's own MCP server for a type rest plugin,
 // a proxy to the service's endpoint for a type mcp plugin.
 package router
 
@@ -16,7 +16,7 @@ import (
 	"github.com/xgodev/mcp-gateway/internal/pkg/server/mcp"
 )
 
-// Handler routes /mcp/<plugin> by the type of its registration.
+// Handler routes /<plugin> by the type of its registration.
 type Handler struct {
 	mcp    http.Handler
 	finder finder.Service
@@ -29,6 +29,9 @@ func New(srv *mcpserver.Server, f finder.Service) *Handler { return newHandler(s
 func newHandler(h http.Handler, f finder.Service) *Handler { return &Handler{mcp: h, finder: f} }
 
 // Serve serves the request as MCP.
+// @REST(method=GET, path=/:plugin, app=gw-mcp)
+// @REST(method=POST, path=/:plugin, app=gw-mcp)
+// @REST(method=DELETE, path=/:plugin, app=gw-mcp)
 // @REST(method=GET, path=/mcp/:plugin, app=gw-mcp)
 // @REST(method=POST, path=/mcp/:plugin, app=gw-mcp)
 // @REST(method=DELETE, path=/mcp/:plugin, app=gw-mcp)

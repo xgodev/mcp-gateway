@@ -90,12 +90,29 @@ func TestValidate(t *testing.T) {
 			want: map[string]entity.Reason{"bus/old": entity.ReasonRegistered, "bus/new": entity.ReasonDuplicateQuery},
 		},
 		{
-			name: "plugin repeated in a later registration loses",
+			name: "type rest registrations share a plugin",
 			all: []*entity.McpServer{
 				bs("old", "p", "http://old", 0, "a"),
 				bs("new", "p", "http://new", 5, "b"),
 			},
-			want: map[string]entity.Reason{"bus/old": entity.ReasonRegistered, "bus/new": entity.ReasonDuplicatePlugin},
+			want: map[string]entity.Reason{"bus/old": entity.ReasonRegistered, "bus/new": entity.ReasonRegistered},
+		},
+		{
+			name: "query repeated in a registration of the same plugin loses",
+			all: []*entity.McpServer{
+				bs("old", "p", "http://old", 0, "a"),
+				bs("new", "p", "http://new", 5, "a"),
+			},
+			want: map[string]entity.Reason{"bus/old": entity.ReasonRegistered, "bus/new": entity.ReasonDuplicateQuery},
+		},
+		{
+			name: "plugin of a type mcp registration is taken for any later one",
+			all: []*entity.McpServer{
+				mcp("old", "p", "http://old/mcp", 0),
+				bs("rest", "p", "http://rest", 5, "b"),
+				mcp("new", "p", "http://new/mcp", 6),
+			},
+			want: map[string]entity.Reason{"bus/old": entity.ReasonRegistered, "bus/rest": entity.ReasonDuplicatePlugin, "bus/new": entity.ReasonDuplicatePlugin},
 		},
 		{
 			name: "an invalid older registration does not block a valid later one",

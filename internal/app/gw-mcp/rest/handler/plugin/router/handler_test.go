@@ -39,6 +39,7 @@ func serve(t *testing.T, f finds, req *http.Request) (*httptest.ResponseRecorder
 	l := &local{}
 	h := newHandler(l, f)
 	e := echo.New()
+	e.Any("/:plugin", h.Serve)
 	e.Any("/mcp/:plugin", h.Serve)
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
@@ -47,9 +48,11 @@ func serve(t *testing.T, f finds, req *http.Request) (*httptest.ResponseRecorder
 
 func TestServeHandsARestPluginToTheLocalServer(t *testing.T) {
 	f := finds{"sales": {Plugin: "sales", Type: entity.TypeREST}}
-	rec, l := serve(t, f, httptest.NewRequest(http.MethodPost, "/mcp/sales", nil))
-	require.Equal(t, http.StatusAccepted, rec.Code)
-	assert.Equal(t, "/mcp/sales", l.seen)
+	for _, path := range []string{"/sales", "/mcp/sales"} {
+		rec, l := serve(t, f, httptest.NewRequest(http.MethodPost, path, nil))
+		require.Equal(t, http.StatusAccepted, rec.Code, path)
+		assert.Equal(t, path, l.seen)
+	}
 }
 
 func TestServeProxiesAnMcpPluginToItsEndpoint(t *testing.T) {
@@ -65,12 +68,12 @@ func TestServeProxiesAnMcpPluginToItsEndpoint(t *testing.T) {
 	t.Cleanup(upstream.Close)
 
 	f := finds{"docs": {Plugin: "docs", Type: entity.TypeMCP, URL: upstream.URL + "/mcp"}}
-	req := httptest.NewRequest(http.MethodPost, "/mcp/docs", strings.NewReader(`{"jsonrpc":"2.0"}`))
+	req := httptest.NewRequest(http.MethodPost, "/docs", strings.NewReader(`{"jsonrpc":"2.0"}`))
 	req.Header.Set("Mcp-Session-Id", "s-1")
 	rec, l := serve(t, f, req)
 
 	require.Equal(t, http.StatusOK, rec.Code)
-	assert.Equal(t, "/mcp", gotPath, "the service's endpoint, not /mcp/docs")
+	assert.Equal(t, "/mcp", gotPath, "the service's endpoint, not /docs")
 	assert.Equal(t, "s-1", gotSession)
 	assert.Equal(t, `{"jsonrpc":"2.0"}`, gotBody)
 	assert.Equal(t, "s-2", rec.Header().Get("Mcp-Session-Id"))
@@ -79,13 +82,13 @@ func TestServeProxiesAnMcpPluginToItsEndpoint(t *testing.T) {
 }
 
 func TestServeAnswersNotFoundForAnUnregisteredPlugin(t *testing.T) {
-	rec, l := serve(t, finds{}, httptest.NewRequest(http.MethodPost, "/mcp/docs", nil))
+	rec, l := serve(t, finds{}, httptest.NewRequest(http.MethodPost, "/docs", nil))
 	assert.Equal(t, http.StatusNotFound, rec.Code)
 	assert.Empty(t, l.seen)
 }
 
 func TestServeRefusesAnInvalidPlugin(t *testing.T) {
-	rec, l := serve(t, finds{}, httptest.NewRequest(http.MethodPost, "/mcp/Bad_Name", nil))
+	rec, l := serve(t, finds{}, httptest.NewRequest(http.MethodPost, "/Bad_Name", nil))
 	assert.Equal(t, http.StatusNotFound, rec.Code)
 	assert.Empty(t, l.seen)
 }

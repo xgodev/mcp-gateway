@@ -43,6 +43,9 @@ func RestModule() fx.Option {
 			}),
 			gen_router_d7354545.NewModule(),
 			fx.Invoke(func(srv *boostecho.Server, h0 *src_router_d7354545.Handler) {
+				srv.Add("DELETE", "/:plugin", h0.Serve)
+				srv.Add("GET", "/:plugin", h0.Serve)
+				srv.Add("POST", "/:plugin", h0.Serve)
 				srv.Add("DELETE", "/mcp/:plugin", h0.Serve)
 				srv.Add("GET", "/mcp/:plugin", h0.Serve)
 				srv.Add("POST", "/mcp/:plugin", h0.Serve)
