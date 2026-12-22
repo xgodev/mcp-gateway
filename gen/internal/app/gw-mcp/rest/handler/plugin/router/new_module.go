@@ -8,6 +8,7 @@ import (
 	"go.uber.org/fx"
 
 	gen_local_cd58baef "github.com/xgodev/mcp-gateway/gen/internal/pkg/domain/service/mcpserver/finder/local"
+	gen_local_0cd0d771 "github.com/xgodev/mcp-gateway/gen/internal/pkg/domain/service/query/lister/local"
 	src_router_d7354545 "github.com/xgodev/mcp-gateway/internal/app/gw-mcp/rest/handler/plugin/router"
 )
 
@@ -22,6 +23,7 @@ func NewModule() fx.Option {
 	NewOnce.Do(func() {
 		options = fx.Module("github.com/xgodev/mcp-gateway/internal/app/gw-mcp/rest/handler/plugin/router.New",
 			gen_local_cd58baef.NewModule(),
+			gen_local_0cd0d771.NewModule(),
 			fx.Provide(src_router_d7354545.New),
 		)
 	})

@@ -39,7 +39,7 @@ func McpModule() fx.Option {
 			gen_lister_a1c58df9.NewModule(),
 			gen_runner_c58699fd.NewModule(),
 			fx.Invoke(func(srv *mcpserver.Server, h0 *src_lister_a1c58df9.Handler, h1 *src_runner_c58699fd.Handler) {
-				mcp.AddTool(srv.Instance(), &mcp.Tool{Name: "list_queries", Description: "Lists the business domains of this plugin; with a domain, the queries of that domain, with what each answers and its params."}, h0.ListQueries)
+				mcp.AddTool(srv.Instance(), &mcp.Tool{Name: "list_queries", Description: "Lists the queries of one domain: what each answers and its params, to run with run_query."}, h0.ListQueries)
 				mcp.AddTool(srv.Instance(), &mcp.Tool{Name: "run_query", Description: "Runs one query of this plugin and returns the service's JSON answer."}, h1.RunQuery)
 			}),
 		)

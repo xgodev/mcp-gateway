@@ -21,13 +21,12 @@ func New(l lister.Service) *Handler { return &Handler{lister: l} }
 
 // Input picks what to list.
 type Input struct {
-	Domain string `json:"domain,omitempty" jsonschema:"domain whose queries to list; empty lists the domains"`
+	Domain string `json:"domain" jsonschema:"domain whose queries to list, one of those in the description of this tool"`
 }
 
-// Output is the domains, or the queries of one domain.
+// Output is the queries of the domain.
 type Output struct {
-	Domains []string `json:"domains,omitempty" jsonschema:"domains of this plugin; call again with one of them"`
-	Queries []Query  `json:"queries,omitempty" jsonschema:"queries of the domain; run one with run_query"`
+	Queries []Query `json:"queries,omitempty" jsonschema:"queries of the domain; run one with run_query"`
 }
 
 // Query is one business question.
@@ -44,19 +43,19 @@ type Param struct {
 	Required bool   `json:"required,omitempty"`
 }
 
-// ListQueries lists the business domains of this plugin; with a domain, the queries of that domain, with what each answers and its params.
+// ListQueries lists the queries of one domain: what each answers and its params, to run with run_query.
 // @MCP(name=list_queries, app=gw-mcp)
 func (h *Handler) ListQueries(ctx context.Context, req *sdk.CallToolRequest, in Input) (*sdk.CallToolResult, Output, error) {
 	plugin, err := mcp.Plugin(req)
 	if err != nil {
 		return nil, Output{}, err
 	}
-	cat, err := h.lister.List(ctx, plugin, in.Domain)
+	queries, err := h.lister.List(ctx, plugin, in.Domain)
 	if err != nil {
 		return nil, Output{}, err
 	}
-	out := Output{Domains: cat.Domains}
-	for _, q := range cat.Queries {
+	var out Output
+	for _, q := range queries {
 		oq := Query{Name: q.Name, Question: q.Question}
 		for _, p := range q.Params {
 			oq.Params = append(oq.Params, Param{Name: p.Name, Type: p.Type, Required: p.Required})

@@ -92,6 +92,12 @@ func catalogProblem(bs *entity.McpServer) string {
 	default:
 		return fmt.Sprintf("type %q is neither mcp nor rest", bs.Type)
 	}
+	if bs.Domain == "" {
+		return "domain is empty"
+	}
+	if bs.Description == "" {
+		return "description is empty: it is how a client learns what the domain has"
+	}
 	if len(bs.Queries) == 0 {
 		return "no queries"
 	}

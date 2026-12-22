@@ -23,6 +23,10 @@ func Plugin(req *sdk.CallToolRequest) (string, error) {
 	if req != nil {
 		path = mcpserver.RequestPath(req)
 	}
+	return pluginOf(path)
+}
+
+func pluginOf(path string) (string, error) {
 	plugin, ok := strings.CutPrefix(path, legacyPrefix)
 	if !ok {
 		plugin, ok = strings.CutPrefix(path, "/")

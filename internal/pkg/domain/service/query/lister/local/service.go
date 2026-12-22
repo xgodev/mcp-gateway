@@ -3,7 +3,9 @@ package local
 
 import (
 	"context"
+	"slices"
 	"sort"
+	"strings"
 
 	"github.com/xgodev/boost/model/errors"
 
@@ -22,38 +24,62 @@ func New(repo mcpserver.Repository) lister.Service {
 	return &service{repo: repo}
 }
 
-func (s *service) List(ctx context.Context, plugin, domain string) (*entity.Catalog, error) {
+func (s *service) Domains(ctx context.Context, plugin string) ([]entity.Domain, error) {
+	served, err := s.served(ctx, plugin)
+	if err != nil {
+		return nil, err
+	}
+	texts := map[string][]string{}
+	for _, ms := range served {
+		if !slices.Contains(texts[ms.Domain], ms.Description) {
+			texts[ms.Domain] = append(texts[ms.Domain], ms.Description)
+		}
+	}
+	out := make([]entity.Domain, 0, len(texts))
+	for name, t := range texts {
+		sort.Strings(t)
+		out = append(out, entity.Domain{Name: name, Description: strings.Join(t, "; ")})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+
+func (s *service) List(ctx context.Context, plugin, domain string) ([]entity.Query, error) {
+	if domain == "" {
+		return nil, errors.BadRequestf("domain is required; the domains are in the description of list_queries")
+	}
+	served, err := s.served(ctx, plugin)
+	if err != nil {
+		return nil, err
+	}
+	var out []entity.Query
+	for _, ms := range served {
+		if ms.Domain == domain {
+			out = append(out, ms.Queries...)
+		}
+	}
+	if len(out) == 0 {
+		return nil, errors.NotFoundf("plugin %q has no domain %q", plugin, domain)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+
+// served returns the type rest registrations gw-mcp serves for plugin, or a
+// NotFound when they have no query.
+func (s *service) served(ctx context.Context, plugin string) ([]*entity.McpServer, error) {
 	all, err := s.repo.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	domains := map[string]bool{}
-	var queries []entity.Query
-	for _, bs := range all {
-		if bs.Plugin != plugin || bs.Type != entity.TypeREST || !bs.Serving() {
-			continue
-		}
-		for _, q := range bs.Queries {
-			domains[q.Domain] = true
-			if q.Domain == domain {
-				queries = append(queries, q)
-			}
+	var out []*entity.McpServer
+	for _, ms := range all {
+		if ms.Plugin == plugin && ms.Type == entity.TypeREST && ms.Serving() && len(ms.Queries) > 0 {
+			out = append(out, ms)
 		}
 	}
-	if len(domains) == 0 {
+	if len(out) == 0 {
 		return nil, errors.NotFoundf("plugin %q serves no query", plugin)
 	}
-	if domain == "" {
-		out := make([]string, 0, len(domains))
-		for d := range domains {
-			out = append(out, d)
-		}
-		sort.Strings(out)
-		return &entity.Catalog{Domains: out}, nil
-	}
-	if len(queries) == 0 {
-		return nil, errors.NotFoundf("plugin %q has no domain %q", plugin, domain)
-	}
-	sort.Slice(queries, func(i, j int) bool { return queries[i].Name < queries[j].Name })
-	return &entity.Catalog{Queries: queries}, nil
+	return out, nil
 }

@@ -100,7 +100,9 @@ sequenceDiagram
     participant G as gw-mcp
     participant S as Service (type rest)
 
-    A->>G: list_queries(domain: "orders") on /orders
+    A->>G: initialize, tools/list on /shop
+    G-->>A: "orders: Customer orders and the status of each one"
+    A->>G: list_queries(domain: "orders") on /shop
     G-->>A: queries of the domain, with question and params
     A->>G: run_query(order_status, {customer: "7", order: "42"})
     G->>G: find owner, check params
@@ -111,7 +113,7 @@ sequenceDiagram
 
 ## MCP tools
 
-Each client points at its plugin's path (e.g. `/sales`) and sees only that plugin; `/mcp/<plugin>` still answers. `health` is the health check, not a plugin. What it
+Each client points at its plugin's path (e.g. `/shop`) and sees only that plugin; `/mcp/<plugin>` still answers. `health` is the health check, not a plugin. What it
 sees depends on the registration's `type`:
 
 - `type: mcp`: `gw-mcp` proxies the request (headers, body and SSE stream, `Mcp-Session-Id`
@@ -120,8 +122,14 @@ sees depends on the registration's `type`:
 
 | Tool | What it does |
 |---|---|
-| `list_queries(domain)` | The catalog of a domain: each query's name, the question it answers and its params. Without `domain`, the list of domains. |
+| `list_queries(domain)` | The catalog of a domain: each query's name, the question it answers and its params. `domain` is required. |
 | `run_query(name, params)` | Finds the service that owns the query and forwards the params over REST. Returns the service's response as it came. |
+
+On connecting, the client already gets everything the plugin has: each `domain` with its
+`description`, in the server instructions and in the description of `list_queries` (clients
+differ in which one they show the model). So the model knows which domain a question belongs to before
+calling anything. Some clients cut these texts at 2 KB: keep the descriptions of a plugin under that
+in total.
 
 - Plugin with no `Ready` registration: 404.
 - Query the plugin does not have: `NotFound` ("call list_queries"). Missing required param, or a
@@ -136,21 +144,20 @@ metadata:
   name: srv-sales
   namespace: shop
 spec:
-  plugin: sales
+  plugin: shop
+  domain: price
+  description: Current price of each product.
   url: http://srv-sales.shop.svc.cluster.local:8080
   type: rest
   queries:
     - name: current_price
-      domain: price
       question: What is the current price of a product?
       params:
         - {name: product, type: string, required: true}
-status:
-  conditions:
-    - type: Ready
-      status: "True"
-      reason: Registered
 ```
+
+Services of the same `plugin` answer together at `/<plugin>`, each with its `domain`. The gateway writes
+its verdict in the `status` (see [Status reasons](#status-reasons)); the registration never carries it.
 
 A service that already speaks MCP needs only `plugin`, `url` (its MCP endpoint) and `type: mcp`.
 More in [deployments/examples](deployments/examples/mcpserver.yaml).
@@ -177,7 +184,7 @@ text; in the body they keep their type. A 2xx body is returned as it came; 404 b
 |---|---|
 | `Registered` | Valid; `gw-mcp` serves it. |
 | `InvalidURL` | `url` is not http(s) with a host. |
-| `InvalidCatalog` | No plugin, `type` not `mcp` or `rest`, `type: mcp` with queries, or `type: rest` with no queries or with an empty or repeated query or param name. |
+| `InvalidCatalog` | No plugin, `type` not `mcp` or `rest`, `type: mcp` with queries, or `type: rest` with no `domain`, `description` or queries, or with an empty or repeated query or param name. |
 | `InvalidRoute` | Unknown `method`, `path` not starting with `/` or with a loose brace, `{x}` without an `in: path` param `x`, an `in: path` param missing from `path` or not required, a body param with `GET`/`DELETE`, unknown `in`, or two params in the same place with the same `as`. |
 | `DuplicatePlugin` | An older valid registration already has this plugin and one of the two is `type: mcp`. `type: rest` registrations share a plugin. |
 | `DuplicateQuery` | An older valid registration already has a query with this name. |
@@ -231,7 +238,7 @@ controller and keeps the status in memory, so there is no CRD, no `gw-controller
 docker run -p 8080:8080 \
   -e INTERNAL_PKG_DOMAIN_REPOSITORY_MCPSERVER_IMPLEMENTATION=file \
   -v "$PWD/registrations:/etc/mcp-gateway:ro" \
-  ghcr.io/xgodev/mcp-gateway:v0.3.0
+  ghcr.io/xgodev/mcp-gateway:v0.4.0
 ```
 
 Or `docker compose -f deployments/docker/compose.yaml up`, which serves

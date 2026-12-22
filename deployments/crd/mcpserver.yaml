@@ -50,6 +50,16 @@ spec:
                   description: Marketplace plugin the service answers for (sales). Several type rest services may share one; a type mcp service has its own.
                   pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'
                   maxLength: 63
+                domain:
+                  type: string
+                  description: Business domain of the queries (sales), the one list_queries takes. Type rest needs it.
+                  pattern: '^[a-z][a-z0-9_-]*$'
+                description:
+                  type: string
+                  description: >-
+                    What the domain has, in the words people ask with; gw-mcp tells it to whoever connects to
+                    /<plugin>. Type rest needs it.
+                  maxLength: 300
                 url:
                   type: string
                   description: >-
@@ -70,16 +80,12 @@ spec:
                   x-kubernetes-list-map-keys: [name]
                   items:
                     type: object
-                    required: [name, domain, question]
+                    required: [name, question]
                     properties:
                       name:
                         type: string
                         description: Query name, unique across every service (stock_level).
                         pattern: '^[a-z][a-z0-9_]*$'
-                      domain:
-                        type: string
-                        description: Business domain that groups the query in list_queries (stock).
-                        minLength: 1
                       question:
                         type: string
                         description: What the query answers, as the business asks it.

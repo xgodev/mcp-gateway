@@ -13,9 +13,10 @@ import (
 var t0 = time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC)
 
 func bs(name, plugin, url string, age int, nomes ...string) *entity.McpServer {
-	b := &entity.McpServer{Namespace: "bus", Name: name, Generation: 3, CreatedAt: t0.Add(time.Duration(age) * time.Minute), Plugin: plugin, URL: url, Type: entity.TypeREST}
+	b := &entity.McpServer{Namespace: "bus", Name: name, Generation: 3, CreatedAt: t0.Add(time.Duration(age) * time.Minute), Plugin: plugin, URL: url, Type: entity.TypeREST,
+		Domain: "stock", Description: "what each store has"}
 	for _, n := range nomes {
-		b.Queries = append(b.Queries, entity.Query{Name: n, Domain: "stock"})
+		b.Queries = append(b.Queries, entity.Query{Name: n})
 	}
 	return b
 }
@@ -55,6 +56,15 @@ func TestValidate(t *testing.T) {
 				bs("c", "", "http://c", 2, "y"),
 			},
 			want: map[string]entity.Reason{"bus/a": entity.ReasonInvalidCatalog, "bus/b": entity.ReasonInvalidCatalog, "bus/c": entity.ReasonInvalidCatalog},
+		},
+		{
+			name: "type rest says its domain and what it has",
+			all: func() []*entity.McpServer {
+				a, b := bs("a", "p", "http://a", 0, "x"), bs("b", "p", "http://b", 1, "y")
+				a.Domain, b.Description = "", ""
+				return []*entity.McpServer{a, b}
+			}(),
+			want: map[string]entity.Reason{"bus/a": entity.ReasonInvalidCatalog, "bus/b": entity.ReasonInvalidCatalog},
 		},
 		{
 			name: "type mcp needs no queries and refuses them",

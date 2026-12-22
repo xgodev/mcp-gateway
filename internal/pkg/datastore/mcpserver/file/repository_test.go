@@ -21,6 +21,8 @@ metadata:
   name: srv-sales
 spec:
   plugin: sales
+  domain: sales
+  description: what sales has
   url: http://sales:8080
   queries:
     - name: current_price

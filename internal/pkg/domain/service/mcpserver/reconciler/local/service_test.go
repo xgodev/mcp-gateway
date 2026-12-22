@@ -15,7 +15,7 @@ import (
 )
 
 func reg(name, url string) *entity.McpServer {
-	return &entity.McpServer{Namespace: "bus", Name: name, Generation: 1, Plugin: name, URL: url, Type: entity.TypeREST, Queries: []entity.Query{{Name: name}}}
+	return &entity.McpServer{Namespace: "bus", Name: name, Generation: 1, Plugin: name, Domain: "stock", Description: "what each store has", URL: url, Type: entity.TypeREST, Queries: []entity.Query{{Name: name}}}
 }
 
 func next(t *testing.T, ch <-chan *entity.McpServer) *entity.McpServer {

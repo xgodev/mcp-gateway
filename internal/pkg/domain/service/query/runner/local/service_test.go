@@ -15,10 +15,10 @@ import (
 
 func repo() *fake.Repository {
 	levels := &entity.McpServer{Namespace: "bus", Name: "levels", Generation: 1, Plugin: "stock", URL: "http://srv-stock", Type: entity.TypeREST,
-		Queries: []entity.Query{{Name: "stock_level", Domain: "stock", Params: []entity.Param{{Name: "sku", Type: "string", Required: true}, {Name: "store", Type: "string"}}}},
+		Queries: []entity.Query{{Name: "stock_level", Params: []entity.Param{{Name: "sku", Type: "string", Required: true}, {Name: "store", Type: "string"}}}},
 		Status:  entity.Status{Ready: true, ObservedGeneration: 1}}
 	prices := &entity.McpServer{Namespace: "bus", Name: "prices", Generation: 1, Plugin: "price", URL: "http://srv-price", Type: entity.TypeREST,
-		Queries: []entity.Query{{Name: "price_of", Domain: "price"}}, Status: entity.Status{Ready: true, ObservedGeneration: 1}}
+		Queries: []entity.Query{{Name: "price_of"}}, Status: entity.Status{Ready: true, ObservedGeneration: 1}}
 	return fake.New(levels, prices)
 }
 
@@ -54,7 +54,7 @@ func TestRunRejects(t *testing.T) {
 
 func TestRunIgnoresAnMcpRegistration(t *testing.T) {
 	docs := &entity.McpServer{Namespace: "ai", Name: "docs", Generation: 1, Plugin: "docs", URL: "http://srv-docs/mcp", Type: entity.TypeMCP,
-		Queries: []entity.Query{{Name: "search", Domain: "docs"}}, Status: entity.Status{Ready: true, ObservedGeneration: 1}}
+		Queries: []entity.Query{{Name: "search"}}, Status: entity.Status{Ready: true, ObservedGeneration: 1}}
 	fw := &fwfake.Service{}
 	_, err := New(fake.New(docs), fw).Run(context.Background(), "docs", "search", nil)
 	assert.True(t, errors.IsNotFound(err), "%v", err)

@@ -21,7 +21,7 @@ import (
 
 const itemA = `{"apiVersion":"gateway.xgodev.io/v1alpha1","kind":"McpServer",
  "metadata":{"namespace":"bus","name":"a","generation":2,"creationTimestamp":"2026-11-01T10:00:00Z"},
- "spec":{"plugin":"stock","url":"http://srv-stock","queries":[{"name":"stock_level","domain":"stock","question":"how much?","params":[{"name":"sku","type":"string","required":true}]}]},
+ "spec":{"plugin":"stock","url":"http://srv-stock","queries":[{"name":"stock_level","question":"how much?","params":[{"name":"sku","type":"string","required":true}]}]},
  "status":{"conditions":[{"type":"Ready","status":"True","reason":"Registered","message":"ok","observedGeneration":2,"lastTransitionTime":"2026-11-01T10:00:01Z"}]}}`
 
 const itemB = `{"apiVersion":"gateway.xgodev.io/v1alpha1","kind":"McpServer",
@@ -56,7 +56,7 @@ func TestListMapsTheCache(t *testing.T) {
 		Namespace: "bus", Name: "a", Generation: 2,
 		CreatedAt: time.Date(2026, 11, 1, 10, 0, 0, 0, time.UTC),
 		Plugin:    "stock", URL: "http://srv-stock", Type: entity.TypeREST,
-		Queries: []entity.Query{{Name: "stock_level", Domain: "stock", Question: "how much?",
+		Queries: []entity.Query{{Name: "stock_level", Question: "how much?",
 			Params: []entity.Param{{Name: "sku", Type: "string", Required: true}}}},
 		Status: entity.Status{Ready: true, Reason: entity.ReasonRegistered, Message: "ok", ObservedGeneration: 2},
 	}, all[0])
@@ -124,14 +124,16 @@ func TestToEntityReadsTheType(t *testing.T) {
 	assert.Equal(t, entity.TypeREST, toEntity(o).Type, "no type is rest, as the CRD default")
 }
 
-func TestToEntityReadsTheRoute(t *testing.T) {
+func TestToEntityReadsTheDescriptionAndTheRoute(t *testing.T) {
 	raw := `{"apiVersion":"gateway.xgodev.io/v1alpha1","kind":"McpServer",
  "metadata":{"namespace":"ai","name":"p"},
- "spec":{"plugin":"price","url":"http://price-api","queries":[{"name":"current_price","domain":"price","question":"q",
+ "spec":{"plugin":"price","domain":"price","description":"prices of each product","url":"http://price-api","queries":[{"name":"current_price","question":"q",
   "method":"GET","path":"/v1/stores/{store}/price",
   "params":[{"name":"store","type":"string","required":true,"in":"path","as":"storeId"}]}]}}`
 	o, err := decode(obj(t, raw))
 	require.NoError(t, err)
+	assert.Equal(t, "price", toEntity(o).Domain)
+	assert.Equal(t, "prices of each product", toEntity(o).Description)
 	q := toEntity(o).Queries[0]
 	assert.Equal(t, "GET", q.Method)
 	assert.Equal(t, "/v1/stores/{store}/price", q.Path)

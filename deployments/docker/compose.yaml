@@ -6,7 +6,7 @@
 # Clients use http://localhost:8080/<plugin>.
 services:
   mcp-gateway:
-    image: ghcr.io/xgodev/mcp-gateway:v0.3.0
+    image: ghcr.io/xgodev/mcp-gateway:v0.4.0
     ports:
       - "8080:8080"
     environment:

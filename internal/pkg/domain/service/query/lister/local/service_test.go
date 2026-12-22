@@ -12,46 +12,61 @@ import (
 	"github.com/xgodev/mcp-gateway/internal/pkg/domain/repository/mcpserver/fake"
 )
 
-func serving(name, plugin string, queries ...entity.Query) *entity.McpServer {
-	return &entity.McpServer{Namespace: "bus", Name: name, Generation: 3, Plugin: plugin, URL: "http://" + name, Type: entity.TypeREST, Queries: queries,
+// serving is a registration gw-mcp serves, with one query per name.
+func serving(name, plugin, domain, description string, queries ...string) *entity.McpServer {
+	ms := &entity.McpServer{Namespace: "bus", Name: name, Generation: 3, Plugin: plugin, Domain: domain, Description: description,
+		URL: "http://" + name, Type: entity.TypeREST,
 		Status: entity.Status{Ready: true, Reason: entity.ReasonRegistered, ObservedGeneration: 3}}
+	for _, q := range queries {
+		ms.Queries = append(ms.Queries, entity.Query{Name: q})
+	}
+	return ms
 }
 
 func repo() *fake.Repository {
-	stale := serving("stale", "stock", entity.Query{Name: "old", Domain: "legacy"})
+	stale := serving("stale", "shop", "legacy", "old things", "old")
 	stale.Status.ObservedGeneration = 2
-	invalid := serving("invalid", "stock", entity.Query{Name: "bad", Domain: "broken"})
+	invalid := serving("invalid", "shop", "broken", "bad things", "bad")
 	invalid.Status.Ready = false
 	return fake.New(
-		serving("levels", "stock", entity.Query{Name: "stock_level", Domain: "stock"}, entity.Query{Name: "stock_moves", Domain: "moves"}),
-		serving("ruptures", "stock", entity.Query{Name: "ruptures", Domain: "stock"}),
-		serving("prices", "price", entity.Query{Name: "price_of", Domain: "price"}),
+		serving("levels", "shop", "stock", "how much each store has", "stock_level"),
+		serving("ruptures", "shop", "stock", "what ran out", "ruptures"),
+		serving("moves", "shop", "moves", "what came in and went out", "stock_moves"),
+		serving("prices", "price", "price", "price of a product", "price_of"),
 		stale, invalid,
 	)
 }
 
-func TestListDomainsOfAPlugin(t *testing.T) {
-	got, err := New(repo()).List(context.Background(), "stock", "")
+func TestDomainsTellWhatEachHas(t *testing.T) {
+	got, err := New(repo()).Domains(context.Background(), "shop")
 	require.NoError(t, err)
-	assert.Equal(t, &entity.Catalog{Domains: []string{"moves", "stock"}}, got)
+	assert.Equal(t, []entity.Domain{
+		{Name: "moves", Description: "what came in and went out"},
+		{Name: "stock", Description: "how much each store has; what ran out"},
+	}, got)
 }
 
 func TestListQueriesOfADomain(t *testing.T) {
-	got, err := New(repo()).List(context.Background(), "stock", "stock")
+	got, err := New(repo()).List(context.Background(), "shop", "stock")
 	require.NoError(t, err)
-	assert.Equal(t, &entity.Catalog{Queries: []entity.Query{{Name: "ruptures", Domain: "stock"}, {Name: "stock_level", Domain: "stock"}}}, got)
+	assert.Equal(t, []entity.Query{{Name: "ruptures"}, {Name: "stock_level"}}, got)
 }
 
-func TestListNotFound(t *testing.T) {
-	_, err := New(repo()).List(context.Background(), "finance", "")
+func TestListWithoutADomainIsBadRequest(t *testing.T) {
+	_, err := New(repo()).List(context.Background(), "shop", "")
+	assert.True(t, errors.IsBadRequest(err), "%v", err)
+}
+
+func TestNotFound(t *testing.T) {
+	_, err := New(repo()).Domains(context.Background(), "finance")
 	assert.True(t, errors.IsNotFound(err), "unknown plugin: %v", err)
-	_, err = New(repo()).List(context.Background(), "stock", "legacy")
+	_, err = New(repo()).List(context.Background(), "shop", "legacy")
 	assert.True(t, errors.IsNotFound(err), "domain only in a stale registration: %v", err)
 }
 
-func TestListIgnoresAnMcpRegistration(t *testing.T) {
-	docs := serving("docs", "docs", entity.Query{Name: "search", Domain: "docs"})
+func TestAnMcpRegistrationHasNoDomains(t *testing.T) {
+	docs := serving("docs", "docs", "docs", "the docs", "search")
 	docs.Type = entity.TypeMCP
-	_, err := New(fake.New(docs)).List(context.Background(), "docs", "")
+	_, err := New(fake.New(docs)).Domains(context.Background(), "docs")
 	assert.True(t, errors.IsNotFound(err), "%v", err)
 }

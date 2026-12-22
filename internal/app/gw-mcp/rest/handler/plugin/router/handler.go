@@ -13,6 +13,7 @@ import (
 
 	"github.com/xgodev/mcp-gateway/internal/pkg/domain/model/entity"
 	"github.com/xgodev/mcp-gateway/internal/pkg/domain/service/mcpserver/finder"
+	"github.com/xgodev/mcp-gateway/internal/pkg/domain/service/query/lister"
 	"github.com/xgodev/mcp-gateway/internal/pkg/server/mcp"
 )
 
@@ -24,7 +25,10 @@ type Handler struct {
 
 // New provides the handler.
 // @Provide(index=0)
-func New(srv *mcpserver.Server, f finder.Service) *Handler { return newHandler(srv.Handler(), f) }
+func New(srv *mcpserver.Server, f finder.Service, l lister.Service) *Handler {
+	srv.Instance().AddReceivingMiddleware(mcp.Describe(l))
+	return newHandler(srv.Handler(), f)
+}
 
 func newHandler(h http.Handler, f finder.Service) *Handler { return &Handler{mcp: h, finder: f} }
 

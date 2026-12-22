@@ -40,10 +40,14 @@ type McpServer struct {
 	Generation int64
 	CreatedAt  time.Time
 	Plugin     string
-	URL        string
-	Type       Type
-	Queries    []Query
-	Status     Status
+	// Domain is the business domain of the queries (TypeREST).
+	Domain string
+	// Description is what the queries are about, told to whoever connects to the plugin.
+	Description string
+	URL         string
+	Type        Type
+	Queries     []Query
+	Status      Status
 }
 
 // Key identifies the registration in the cluster: namespace/name.
@@ -56,7 +60,6 @@ func (b *McpServer) Key() string {
 // route: POST /queries/<name>.
 type Query struct {
 	Name     string
-	Domain   string
 	Question string
 	Method   string
 	Path     string
@@ -136,10 +139,10 @@ type Status struct {
 	ObservedGeneration int64
 }
 
-// Catalog is what a plugin offers: its domains, or the queries of one domain.
-type Catalog struct {
-	Domains []string
-	Queries []Query
+// Domain is one business domain of a plugin and what it has.
+type Domain struct {
+	Name        string
+	Description string
 }
 
 // Serving tells whether gw-mcp serves the registration: the controller found

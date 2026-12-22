@@ -7,10 +7,12 @@ import (
 	"github.com/xgodev/mcp-gateway/internal/pkg/domain/model/entity"
 )
 
-// Service lists the catalog of a plugin.
+// Service lists what a plugin serves.
 type Service interface {
-	// List returns the domains of plugin when domain is empty, else the
-	// queries of that domain. A plugin or domain with nothing served is a
-	// NotFound.
-	List(ctx context.Context, plugin, domain string) (*entity.Catalog, error)
+	// Domains returns every domain of plugin with what it has, by name. A
+	// plugin that serves nothing is a NotFound.
+	Domains(ctx context.Context, plugin string) ([]entity.Domain, error)
+	// List returns the queries of a domain of plugin, by name. A plugin or
+	// domain with nothing served is a NotFound, and no domain a BadRequest.
+	List(ctx context.Context, plugin, domain string) ([]entity.Query, error)
 }
